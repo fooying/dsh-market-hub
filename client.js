@@ -297,6 +297,11 @@ window.__ModuleLoader__.load({
       return 'pid-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
     }
 
+    /**
+     * The dock's own browser storage: its position, the last install source, and
+     * the "enable after install" switch. UI state only — no credentials, tokens,
+     * session content, or personal data.
+     */
     function readStored() {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -1443,7 +1448,9 @@ window.__ModuleLoader__.load({
      */
     // Client-side market cache: the default browse is kept in localStorage so the
     // tab paints instantly after a reload, and the sources are re-read while the
-    // page is idle so the next visit starts from a warm cache.
+    // page is idle so the next visit starts from a warm cache. What is stored is
+    // public index data (titles, packages, versions) plus a "used" flag — never
+    // credentials, tokens, or anything about the person using the browser.
     const MARKET_CACHE_KEY = 'dsh.market-hub.market.v1'
     const MARKET_USED_KEY = 'dsh.market-hub.market.used'
     /** A persisted snapshot younger than this is not re-read at boot. */

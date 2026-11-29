@@ -129,6 +129,8 @@ dsh plugin --profile desktop add dsh-market-hub
 
 清缓存：浏览器控制台执行 `localStorage.removeItem('dsh.market-hub.market.v1')`，或清空该站点存储。
 
+这些键里只放**界面状态和公开索引快照**（浮窗位置、上次安装源、启用勾选、插件条目与版本）。不保存凭据、令牌、会话内容、聊天记录或任何个人身份信息；没有任何数据被发送到本插件自己的服务器（插件没有服务器）。安全扫描会把 `localStorage` 的每一次使用列为 Info —— 对需要记住浮窗位置和做离屏缓存的界面插件，这是预期行为，不是漏洞；0 Critical / 0 Warning。
+
 网络请求只发往你配置的索引 URL、npm 文件 CDN（读 npm 版本的详情）和对应 Git 仓库（读 git 版本的详情）；插件不收集、不上传任何本地数据。
 
 ## 边界与已知限制
