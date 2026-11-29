@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Market hub",
+    "description": "Adds an \"All sources\" tab to the Plugins page: every configured plugin index merged and deduplicated by package name, searched in one place, with a detail page for each plugin (source facts, category, labels, all listed versions). Installing runs in a floating dock in the corner — progress, pnpm output, and the outcome stay inside the dock, it can be dragged or minimized into a status pill, and you can keep working in a Session while it runs; closing the dock does not stop the install. The dock also follows installs started from the built-in install dialog, which belongs to DSH and cannot be replaced by a plugin. Plugin index sources are still managed on the original Discover tab."
+  }
+}
