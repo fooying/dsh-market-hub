@@ -69,6 +69,7 @@ DSH 自带的插件安装是**模态弹窗**：打开后整个工作区被遮住
 
 前置条件：
 
+- DSH `>=0.2.2-rc.0 <0.3.0`（`package.json` 的 `engines.dsh` 声明；实测于 `0.2.2-rc.5`，更早的 0.2.1 行未验证，安装时会按声明被拒绝）；
 - DSH Desktop，或带 Web 客户端的 profile；
 - **已启用插件市场**（Host 侧提供 `pluginMarket` 服务）。本插件声明了对该命名空间的依赖，未启用时不会激活。
 
@@ -137,6 +138,7 @@ dsh plugin --profile desktop add dsh-market-hub
 - 详情文档里的**图片不内嵌**，只保留替代文字；版本列表最多列 20 个。
 - **更新不代劳**：已安装的包点「查看」跳到插件详情页，用那里的更新流程（更新要先卸载再安装）。
 - 需要 Host 提供 `pluginMarket`；在完全没有插件市场的 profile 里，这个插件不会激活。
+- 兼容性在 `package.json` 里声明：`engines.dsh` 为 `>=0.2.2-rc.0 <0.3.0`，`peerDependencies` 标出 `@deepseek-ai/dsh`；`dsh.compatibility.dshReleases` 记录的是实测过的版本。
 - 只有中英文文案；其他语言回落到英文。
 
 ## 开发

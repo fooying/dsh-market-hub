@@ -1,6 +1,6 @@
 {
   "name": "dsh-market-hub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Aggregated plugin discovery for DeepSeek Harness: merges every configured plugin index into one deduplicated, cached list, and installs through a floating dock that never covers your workspace.",
   "type": "module",
   "license": "MIT",
@@ -37,6 +37,11 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.2-rc.5": "compatible"
+      }
     }
   },
   "repository": {
@@ -46,5 +51,12 @@
   "homepage": "https://github.com/fooying/dsh-market-hub#readme",
   "bugs": {
     "url": "https://github.com/fooying/dsh-market-hub/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0",
+    "dsh": ">=0.2.2-rc.0 <0.3.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": "^0.2.0-rc.1"
   }
 }
