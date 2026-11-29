@@ -17,7 +17,8 @@
     "locale/*.json",
     "README.md",
     "LICENSE",
-    "icon.svg"
+    "icon.svg",
+    "screenshots.json"
   ],
   "keywords": [
     "deepseek-harness",
