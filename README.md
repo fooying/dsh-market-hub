@@ -12,19 +12,19 @@
 
 **浮窗安装**：装在右下角，安装期间照常用会话。下面是详情页的「安装中…」状态，左下角是浮窗开关：
 
-![浮窗安装插件，不影响其他会话](docs/screenshots/dock-installing.png)
+![浮窗安装插件，不影响其他会话](https://raw.githubusercontent.com/fooying/dsh-market-hub/main/docs/screenshots/dock-installing.png)
 
 **装完之后**浮窗变完成态，并提示关闭浮窗不会中断安装：
 
-![安装完成](docs/screenshots/dock-done.png)
+![安装完成](https://raw.githubusercontent.com/fooying/dsh-market-hub/main/docs/screenshots/dock-done.png)
 
 **聚合发现**：多源合并去重，一个搜索框搜全部索引，分类胶囊可筛选：
 
-![聚合发现列表](docs/screenshots/list.png)
+![聚合发现列表](https://raw.githubusercontent.com/fooying/dsh-market-hub/main/docs/screenshots/list.png)
 
 **插件详情**：来源事实、分类与标签、全部版本、详细介绍：
 
-![插件详情](docs/screenshots/detail.png)
+![插件详情](https://raw.githubusercontent.com/fooying/dsh-market-hub/main/docs/screenshots/detail.png)
 
 ## 它解决什么
 
