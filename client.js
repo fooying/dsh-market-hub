@@ -119,6 +119,9 @@ window.__ModuleLoader__.load({
       marketHomepage: '主页',
       marketRepository: '仓库',
       marketAllCategories: '全部分类',
+      marketCategoriesMore: '+{count} 个分类',
+      marketCategoriesLess: '收起分类',
+      dockInstalled: '已安装',
       marketCategorySkipped: '有 {count} 个源没有这个分类，已跳过。',
       marketSourceSkipped: '该源没有当前分类',
       marketSourceTimeout: '这个源 20 秒没有响应',
@@ -232,6 +235,9 @@ window.__ModuleLoader__.load({
       marketHomepage: 'Homepage',
       marketRepository: 'Repository',
       marketAllCategories: 'All categories',
+      marketCategoriesMore: '+{count} more',
+      marketCategoriesLess: 'Show fewer',
+      dockInstalled: 'Installed',
       marketCategorySkipped: '{count} source(s) do not declare this category and were skipped.',
       marketSourceSkipped: 'This source has no such category',
       marketSourceTimeout: 'This source did not answer within 20s',
@@ -429,6 +435,7 @@ window.__ModuleLoader__.load({
               restart: application === 'restart-required',
               noop: result.changed === false
                 && (typeof result.bundle !== 'string' || result.bundle === ''),
+              spec: String(state.spec === undefined || state.spec === null ? '' : state.spec).trim(),
             },
         })
       }
@@ -985,6 +992,9 @@ window.__ModuleLoader__.load({
       const failure = state.failure
       const pending = failure && Array.isArray(failure.pendingBuilds) ? failure.pendingBuilds : []
       const done = state.done
+      const specText = String(state.spec === undefined || state.spec === null ? '' : state.spec).trim()
+      const installedNow = state.phase === 'done' && done !== null
+        && typeof done.spec === 'string' && done.spec === specText
 
       return h('div', { className: 'pid-layer' },
         h('style', null, CSS),
@@ -1066,10 +1076,12 @@ window.__ModuleLoader__.load({
                   onClick: function () { dock.cancel() },
                 }, text(t, 'cancel'))
                 : h('button', {
-                  type: 'button', className: 'pid-btn pid-btn-primary',
-                  disabled: String(state.spec === undefined || state.spec === null ? '' : state.spec).trim() === '',
+                  type: 'button',
+                  className: 'pid-btn pid-btn-primary',
+                  disabled: installedNow || specText === '',
+                  title: installedNow ? text(t, 'dockInstalled') : undefined,
                   onClick: function () { dock.start() },
-                }, text(t, state.phase === 'failed' ? 'retry' : 'install')),
+                }, text(t, installedNow ? 'dockInstalled' : state.phase === 'failed' ? 'retry' : 'install')),
             ),
             failure !== null && state.phase === 'failed'
               ? h('div', { className: 'pid-field' },
@@ -2232,6 +2244,7 @@ window.__ModuleLoader__.load({
       const state = useSyncExternalStore(market.subscribe, market.getSnapshot)
       const dockState = useSyncExternalStore(dock.subscribe, dock.getSnapshot)
       const inputId = useId()
+      const [allCategories, setAllCategories] = useState(false)
 
       useEffect(function () { market.activate() }, [market])
 
@@ -2317,6 +2330,18 @@ window.__ModuleLoader__.load({
         }),
       )
 
+      const CATEGORY_VISIBLE = 12
+      const visibleCategories = allCategories || state.categories.length <= CATEGORY_VISIBLE
+        ? state.categories
+        : state.categories.slice(0, CATEGORY_VISIBLE)
+      const activeCategory = state.category === null
+        ? null
+        : state.categories.filter(function (category) { return category.id === state.category })[0] || null
+      // Keep the selected category visible even when it sits past the first slice.
+      const shownCategories = activeCategory !== null
+        && !visibleCategories.some(function (category) { return category.id === activeCategory.id })
+        ? visibleCategories.concat([activeCategory])
+        : visibleCategories
       const categoryRow = state.categories.length === 0 ? null : h('div', { className: 'pidm-categories' },
         h('button', {
           key: '__all',
@@ -2325,7 +2350,7 @@ window.__ModuleLoader__.load({
           'data-active': state.category === null ? 'true' : 'false',
           onClick: function () { market.setCategory(null) },
         }, text(t, 'marketAllCategories')),
-        state.categories.map(function (category) {
+        shownCategories.map(function (category) {
           const active = state.category === category.id
           const showCount = state.category === null && typeof category.count === 'number' && category.count > 0
           return h('button', {
@@ -2340,6 +2365,16 @@ window.__ModuleLoader__.load({
             showCount ? h('span', { className: 'pidm-cat-count' }, String(category.count)) : null,
           )
         }),
+        state.categories.length > CATEGORY_VISIBLE
+          ? h('button', {
+            key: '__more',
+            type: 'button',
+            className: 'pidm-cat',
+            onClick: function () { setAllCategories(function (value) { return !value }) },
+          }, allCategories
+            ? text(t, 'marketCategoriesLess')
+            : text(t, 'marketCategoriesMore', { count: state.categories.length - shownCategories.length }))
+          : null,
       )
 
       const openDetail = function (entry) {

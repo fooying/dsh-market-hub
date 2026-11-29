@@ -8,6 +8,24 @@
 
 ---
 
+## 界面
+
+**浮窗安装**：装在右下角，安装期间照常用会话。下面是详情页的「安装中…」状态，左下角是浮窗开关：
+
+![浮窗安装插件，不影响其他会话](docs/screenshots/dock-installing.png)
+
+**装完之后**浮窗变完成态，并提示关闭浮窗不会中断安装：
+
+![安装完成](docs/screenshots/dock-done.png)
+
+**聚合发现**：多源合并去重，一个搜索框搜全部索引，分类胶囊可筛选：
+
+![聚合发现列表](docs/screenshots/list.png)
+
+**插件详情**：来源事实、分类与标签、全部版本、详细介绍：
+
+![插件详情](docs/screenshots/detail.png)
+
 ## 它解决什么
 
 DSH 自带的插件安装是**模态弹窗**：打开后整个工作区被遮住，装一个插件意味着你得停下手里的会话，盯着 pnpm 跑完。
@@ -134,11 +152,13 @@ python3 -m json.tool package.json >/dev/null
 目录：
 
 ```
-client.js          # 客户端全部逻辑（浮窗 + 聚合页 + 详情）
-index.js           # Host 半身（空实现，只声明 bundle 行）
-cordis.patch.yml   # 插入一行 market-hub
-locale/            # 显示用的 meta 文案（zh / en）
-icon.svg           # 36×36 图标
+client.js           # 客户端全部逻辑（浮窗 + 聚合页 + 详情）
+index.js            # Host 半身（空实现，只声明 bundle 行）
+cordis.patch.yml    # 插入一行 market-hub
+locale/             # 显示用的 meta 文案（zh / en）
+icon.svg            # 36×36 图标
+docs/screenshots/   # README 里的界面截图
+LICENSE             # MIT
 ```
 
 ## License
