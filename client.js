@@ -118,6 +118,12 @@ window.__ModuleLoader__.load({
       marketDetailNone: '这个插件没有提供详情文档。',
       marketHomepage: '主页',
       marketRepository: '仓库',
+      marketSortLabel: '排序',
+      marketSortRelevance: '最佳匹配',
+      marketSortIndex: '默认顺序',
+      marketSortPublished: '发布时间',
+      marketSortAscending: '升序',
+      marketSortDescending: '降序',
       marketAllCategories: '全部分类',
       marketCategoriesMore: '+{count} 个分类',
       marketCategoriesLess: '收起分类',
@@ -234,6 +240,12 @@ window.__ModuleLoader__.load({
       marketDetailNone: 'This plugin provides no detail document.',
       marketHomepage: 'Homepage',
       marketRepository: 'Repository',
+      marketSortLabel: 'Sort',
+      marketSortRelevance: 'Best match',
+      marketSortIndex: 'Index order',
+      marketSortPublished: 'Publish date',
+      marketSortAscending: 'Ascending',
+      marketSortDescending: 'Descending',
       marketAllCategories: 'All categories',
       marketCategoriesMore: '+{count} more',
       marketCategoriesLess: 'Show fewer',
@@ -778,6 +790,11 @@ window.__ModuleLoader__.load({
       '.pidm-section{display:flex;flex-direction:column;gap:12px}',
       '.pidm-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}',
       '.pidm-search{flex:1;min-width:180px}',
+      '.pidm-select{height:30px;max-width:220px;padding:0 8px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;cursor:pointer}',
+      '.pidm-select:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.pidm-dir{width:30px;height:30px;padding:0;border:0.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;cursor:pointer}',
+      '.pidm-dir:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
+      '.pidm-dir:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pidm-intro{margin:0}',
       '.pidm-sources{display:flex;flex-wrap:wrap;align-items:center;gap:6px}',
       '.pidm-chip{display:inline-flex;align-items:center;gap:6px;max-width:220px;height:24px;padding:0 8px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:999px;font-size:11.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -1318,6 +1335,7 @@ window.__ModuleLoader__.load({
               sources: [],
               versions: [],
               preferred: [],
+              sortKeys: {},
               category: entry.metadata !== null && entry.metadata !== undefined
                 && typeof entry.metadata.category === 'string'
                 ? entry.metadata.category
@@ -1334,6 +1352,16 @@ window.__ModuleLoader__.load({
           const labels = entry.metadata !== null && entry.metadata !== undefined && Array.isArray(entry.metadata.labels)
             ? entry.metadata.labels
             : []
+          const providedSortKeys = entry.metadata !== null && entry.metadata !== undefined ? entry.metadata.sortKeys : null
+          if (providedSortKeys !== null && typeof providedSortKeys === 'object') {
+            const sortKeyIds = Object.keys(providedSortKeys)
+            for (let sortIndex = 0; sortIndex < sortKeyIds.length; sortIndex += 1) {
+              const id = sortKeyIds[sortIndex]
+              if (merged.sortKeys[id] === undefined && typeof providedSortKeys[id] === 'number') {
+                merged.sortKeys[id] = providedSortKeys[id]
+              }
+            }
+          }
           for (let labelIndex = 0; labelIndex < labels.length; labelIndex += 1) {
             if (merged.labels.indexOf(labels[labelIndex]) < 0) merged.labels.push(labels[labelIndex])
           }
@@ -1416,6 +1444,12 @@ window.__ModuleLoader__.load({
                 prerelease: isPrerelease(version.version),
               }
             }),
+          sortKeys: merged.sortKeys,
+          publishedAt: merged.versions.reduce(function (latest, version) {
+            return typeof version.publishedAt === 'number' && (latest === null || version.publishedAt > latest)
+              ? version.publishedAt
+              : latest
+          }, null),
           detailUrl: pick !== null && pick.sourceUrl !== null ? pick.sourceUrl : (merged.sources[0] || null),
           version: pick === null ? null : pick.version,
           spec: pick === null ? null : pick.spec,
@@ -1548,6 +1582,8 @@ window.__ModuleLoader__.load({
       const categoryTitles = new Map()
       /** Label id → its declared title and the indexes that declare it. */
       const labelTitles = new Map()
+      /** Index-declared sort key id → its title, initial direction, and the indexes that declare it. */
+      const sortKeyTitles = new Map()
       const activeLoads = new Map()
       let disposed = false
       let sequence = 0
@@ -1569,6 +1605,8 @@ window.__ModuleLoader__.load({
         truncated: false,
         stale: false,
         cachedAt: 0,
+        sort: { kind: 'relevance', direction: 'desc' },
+        sortKeys: [],
         selected: null,
         detail: { status: 'idle', markdown: '', origin: '', failure: '', message: '', key: '' },
       }
@@ -1590,8 +1628,9 @@ window.__ModuleLoader__.load({
         emit()
       }
 
-      const cacheKey = function (text, category) {
+      const cacheKey = function (text, category, serverSort) {
         return text + '\u0000' + (category === null || category === undefined ? '' : category)
+          + '\u0000' + JSON.stringify(serverSort)
       }
 
       const rememberCategories = function (url, metadata) {
@@ -1616,6 +1655,26 @@ window.__ModuleLoader__.load({
           if (known.sources.indexOf(url) < 0) known.sources.push(url)
         }
         catalogs.set(url, ids)
+        const declaredSortKeys = metadata === null || metadata === undefined ? null : metadata.sortKeys
+        if (declaredSortKeys !== null && typeof declaredSortKeys === 'object') {
+          const keyIds = Object.keys(declaredSortKeys)
+          for (let index = 0; index < keyIds.length; index += 1) {
+            const id = keyIds[index]
+            let knownKey = sortKeyTitles.get(id)
+            if (knownKey === undefined) {
+              const declaration = declaredSortKeys[id]
+              knownKey = {
+                title: declaration !== null && declaration !== undefined && declaration.title !== undefined
+                  ? declaration.title
+                  : id,
+                order: declaration !== null && declaration !== undefined && declaration.order === 'asc' ? 'asc' : 'desc',
+                sources: [],
+              }
+              sortKeyTitles.set(id, knownKey)
+            }
+            if (knownKey.sources.indexOf(url) < 0) knownKey.sources.push(url)
+          }
+        }
         const declaredLabels = metadata === null || metadata === undefined ? null : metadata.labels
         if (declaredLabels !== null && typeof declaredLabels === 'object') {
           const labelKeys = Object.keys(declaredLabels)
@@ -1640,6 +1699,70 @@ window.__ModuleLoader__.load({
       const labelTitleOf = function (id) {
         const known = labelTitles.get(id)
         return known === undefined ? id : known.title
+      }
+
+      const sortKeyList = function () {
+        const items = []
+        sortKeyTitles.forEach(function (entry, id) {
+          items.push({ id: id, title: entry.title, order: entry.order })
+        })
+        return items
+      }
+
+      /** What the sources are asked for; client-side sorts reuse the relevance page. */
+      const serverSortOf = function (sort) {
+        if (sort.kind === 'published') return { kind: 'published', direction: sort.direction === 'asc' ? 'asc' : 'desc' }
+        if (sort.kind === 'index') return { kind: 'index' }
+        return { kind: 'relevance' }
+      }
+
+      const sortValueOf = function (entry, sort) {
+        if (sort.kind === 'published') return typeof entry.publishedAt === 'number' ? entry.publishedAt : null
+        if (sort.kind === 'key' && entry.sortKeys !== null && entry.sortKeys !== undefined) {
+          const value = entry.sortKeys[sort.id]
+          return typeof value === 'number' ? value : null
+        }
+        return null
+      }
+
+      /** Published and index-key orders are applied to the merged rows, so sources interleave. */
+      const applySort = function (entries, sort) {
+        if (sort.kind !== 'published' && sort.kind !== 'key') return entries
+        const direction = sort.direction === 'asc' ? 1 : -1
+        const decorated = entries.map(function (entry, index) {
+          return { entry: entry, index: index, value: sortValueOf(entry, sort) }
+        })
+        decorated.sort(function (left, right) {
+          const a = left.value
+          const b = right.value
+          // Entries without a value follow every entry that has one, in either direction.
+          if (a === null && b === null) return left.index - right.index
+          if (a === null) return 1
+          if (b === null) return -1
+          if (a === b) return left.index - right.index
+          return (a < b ? -1 : 1) * direction
+        })
+        return decorated.map(function (item) { return item.entry })
+      }
+
+      const normalizeSort = function (value) {
+        if (value === null || value === undefined || typeof value !== 'object') {
+          return { kind: 'relevance', direction: 'desc' }
+        }
+        if (value.kind === 'published' || value.kind === 'key') {
+          const direction = value.direction === 'asc' ? 'asc' : 'desc'
+          if (value.kind === 'published') return { kind: 'published', direction: direction }
+          if (typeof value.id === 'string' && value.id !== '') return { kind: 'key', id: value.id, direction: direction }
+        }
+        if (value.kind === 'index') return { kind: 'index', direction: 'desc' }
+        return { kind: 'relevance', direction: 'desc' }
+      }
+
+      const sameSort = function (left, right) {
+        if (left.kind !== right.kind) return false
+        if (left.kind === 'key' && left.id !== right.id) return false
+        if (left.kind === 'published' || left.kind === 'key') return left.direction === right.direction
+        return true
       }
 
       const categoryList = function (entries, withCount) {
@@ -1692,7 +1815,9 @@ window.__ModuleLoader__.load({
       const runLoad = async function (text, category, refresh, skipCache) {
         const current = sequence + 1
         sequence = current
-        const key = cacheKey(text, category)
+        const activeSort = state.sort
+        const serverSort = serverSortOf(activeSort)
+        const key = cacheKey(text, category, serverSort)
         if (!refresh && !skipCache) {
           const cached = queryCache.get(key)
           if (cached !== undefined && Date.now() - cached.at < MARKET_QUERY_TTL) {
@@ -1701,9 +1826,10 @@ window.__ModuleLoader__.load({
               loading: false,
               stale: false,
               failure: null,
-              entries: cached.entries,
+              entries: applySort(cached.entries, activeSort),
               sources: cached.sources,
               categories: cached.categories,
+              sortKeys: sortKeyList(),
               truncated: cached.truncated,
               answered: text,
               answeredCategory: category === undefined ? null : category,
@@ -1782,6 +1908,9 @@ window.__ModuleLoader__.load({
         const copySources = function () {
           return sourcesState.map(function (source) { return Object.assign({}, source) })
         }
+        const sortForPatch = function () {
+          return JSON.stringify(serverSortOf(state.sort)) === JSON.stringify(serverSort) ? state.sort : activeSort
+        }
         const groups = []
         let truncated = false
         let pending = 0
@@ -1792,7 +1921,7 @@ window.__ModuleLoader__.load({
         // lists its rows while the slow one is still being read, and each paint
         // refreshes the persisted snapshot.
         const paint = function (done) {
-          const entries = mergeListings(groups, labelTitleOf)
+          const entries = applySort(mergeListings(groups, labelTitleOf), sortForPatch())
           const categories = categoryList(entries, selected === null)
           patch({
             status: 'ready',
@@ -1802,17 +1931,18 @@ window.__ModuleLoader__.load({
             sources: copySources(),
             entries: entries,
             categories: categories,
+            sortKeys: sortKeyList(),
             truncated: truncated,
           })
           if (selected === null && text.trim() === '' && entries.length > 0) {
             rememberDefault(entries, sourcesState, categories, truncated)
           }
         }
-        patch({ status: 'ready', loading: true, sources: copySources() })
+        patch({ status: 'ready', loading: true, sources: copySources(), sortKeys: sortKeyList() })
         if (pending === 0) {
           paint(true)
         } else {
-          const query = { sort: { kind: 'relevance' }, offset: 0, limit: MARKET_LIMIT }
+          const query = { sort: serverSort, offset: 0, limit: MARKET_LIMIT }
           if (text.trim() !== '') query.text = text.trim()
           if (selected !== null) query.category = selected
           if (refresh) query.refresh = true
@@ -1876,13 +2006,14 @@ window.__ModuleLoader__.load({
           globalThis.clearTimeout(watchdog)
         }
         if (disposed || sequence !== current) return
-        const entries = mergeListings(groups, labelTitleOf)
+        const entries = applySort(mergeListings(groups, labelTitleOf), sortForPatch())
         const categories = categoryList(entries, selected === null)
         queryCache.set(key, {
           at: Date.now(),
           entries: entries,
           sources: copySources(),
           categories: categories,
+          sortKeys: sortKeyList(),
           truncated: truncated,
         })
         if (selected === null && text.trim() === '') rememberDefault(entries, sourcesState, categories, truncated)
@@ -1895,6 +2026,7 @@ window.__ModuleLoader__.load({
           sources: copySources(),
           entries: entries,
           categories: categories,
+          sortKeys: sortKeyList(),
           truncated: truncated,
         })
       }
@@ -2054,6 +2186,20 @@ window.__ModuleLoader__.load({
           const text = typeof value === 'string' ? value : ''
           patch({ text: text, selected: null })
           schedule(text, state.category, false, MARKET_TEXT_DELAY)
+        },
+        /** Choose the merged order: relevance, index order, publish time, or an index sort key. */
+        setSort: function (value) {
+          const next = normalizeSort(value)
+          const previous = state.sort
+          if (sameSort(next, previous)) return
+          const entries = state.entries
+          patch({ sort: next })
+          // A client-side order over the page already loaded needs no new request.
+          if (JSON.stringify(serverSortOf(next)) === JSON.stringify(serverSortOf(previous)) && entries.length > 0) {
+            patch({ entries: applySort(entries, next) })
+            return
+          }
+          schedule(state.text, state.category, false, 0)
         },
         setCategory: function (value) {
           const category = typeof value === 'string' && value !== '' ? value : null
@@ -2293,6 +2439,34 @@ window.__ModuleLoader__.load({
       const skippedSources = state.sources.filter(function (source) { return source.skipped === true }).length
       const pendingSources = state.sources.filter(function (source) { return source.loading === true }).length
 
+      const sortOptions = [
+        { value: 'relevance', label: text(t, 'marketSortRelevance') },
+        { value: 'index', label: text(t, 'marketSortIndex') },
+        { value: 'published', label: text(t, 'marketSortPublished') },
+      ].concat(state.sortKeys.map(function (key) {
+        return { value: 'key:' + key.id, label: readText(key.title, key.id) }
+      }))
+      const sortValue = state.sort.kind === 'key' ? 'key:' + state.sort.id : state.sort.kind
+      const chooseSort = function (value) {
+        if (value.slice(0, 4) === 'key:') {
+          const id = value.slice(4)
+          const known = state.sortKeys.filter(function (key) { return key.id === id })[0]
+          market.setSort({ kind: 'key', id: id, direction: known !== undefined && known.order === 'asc' ? 'asc' : 'desc' })
+          return
+        }
+        if (value === 'published') {
+          market.setSort({ kind: 'published', direction: 'desc' })
+          return
+        }
+        market.setSort({ kind: value })
+      }
+      const sortDirectional = state.sort.kind === 'published' || state.sort.kind === 'key'
+      const toggleDirection = function () {
+        const direction = state.sort.direction === 'asc' ? 'desc' : 'asc'
+        if (state.sort.kind === 'key') market.setSort({ kind: 'key', id: state.sort.id, direction: direction })
+        else if (state.sort.kind === 'published') market.setSort({ kind: 'published', direction: direction })
+      }
+
       const toolbar = h('div', { className: 'pidm-toolbar' },
         h('input', {
           id: inputId,
@@ -2305,6 +2479,24 @@ window.__ModuleLoader__.load({
           autoComplete: 'off',
           onChange: function (event) { market.setText(event.currentTarget.value) },
         }),
+        h('select', {
+          className: 'pidm-select',
+          'aria-label': text(t, 'marketSortLabel'),
+          title: text(t, 'marketSortLabel'),
+          value: sortValue,
+          onChange: function (event) { chooseSort(event.currentTarget.value) },
+        }, sortOptions.map(function (option) {
+          return h('option', { key: option.value, value: option.value }, option.label)
+        })),
+        sortDirectional
+          ? h('button', {
+            type: 'button',
+            className: 'pidm-dir',
+            title: text(t, state.sort.direction === 'asc' ? 'marketSortDescending' : 'marketSortAscending'),
+            'aria-label': text(t, state.sort.direction === 'asc' ? 'marketSortDescending' : 'marketSortAscending'),
+            onClick: toggleDirection,
+          }, state.sort.direction === 'asc' ? '↑' : '↓')
+          : null,
         h('button', {
           type: 'button',
           className: 'pid-btn',

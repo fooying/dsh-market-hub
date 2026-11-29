@@ -1,6 +1,6 @@
 {
   "name": "dsh-market-hub",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Aggregated plugin discovery for DeepSeek Harness: merges every configured plugin index into one deduplicated, cached list, and installs through a floating dock that never covers your workspace.",
   "type": "module",
   "license": "MIT",
