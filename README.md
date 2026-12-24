@@ -70,7 +70,7 @@ DSH 自带的插件安装是**模态弹窗**：打开后整个工作区被遮住
 
 前置条件：
 
-- DSH `>=0.2.2-alpha.2 <0.4.0`（`package.json` 的 `engines.dsh` 声明；0.2.2-alpha.2 起的每一个已发布版本——0.2.2-alpha.2/alpha.3、0.2.2-rc.1…rc.5、0.2.3-alpha.1…alpha.4、0.3.0-alpha.1、0.3.0-rc.1…rc.4——都登记为兼容，实测于 `0.2.2-rc.5`、`0.3.0-rc.1` 与 `0.3.0-rc.4`；0.2.1 及更早未验证，按声明会被拒绝）；
+- DSH `>=0.2.2-alpha.2 <1.0.0`（`package.json` 的 `engines.dsh` 语义化版本区间——安装与启用只按这一条判定：0.2.2-alpha.2 起的整个 0.x 线（含 0.3.x 及后续 0.4、0.5… 的 rc 预发布与正式版）都在范围内，DSH 发新版本不用改这里的元数据；0.2.1 及更早会被拒绝。实测记录：`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.4`）；
 - DSH Desktop，或带 Web 客户端的 profile；
 - **已启用插件市场**（Host 侧提供 `pluginMarket` 服务）。本插件声明了对该命名空间的依赖，未启用时不会激活。
 
@@ -142,7 +142,7 @@ dsh plugin --profile desktop add dsh-market-hub
 - 详情文档里的**图片不内嵌**，只保留替代文字；版本列表最多列 20 个。
 - **更新不代劳**：已安装的包点「查看」跳到插件详情页，用那里的更新流程（更新要先卸载再安装）。
 - 需要 Host 提供 `pluginMarket`；在完全没有插件市场的 profile 里，这个插件不会激活。
-- 兼容性在 `package.json` 里声明：`engines.dsh` 为 `>=0.2.2-alpha.2 <0.4.0`，`peerDependencies` 标出 `@deepseek-ai/dsh`（`^0.2.0-rc.1 || ^0.3.0-rc.1`）；`dsh.compatibility.dshReleases` 逐一登记了 0.2.2-alpha.2 起至 0.3.0-rc.4 的每一个已发布版本（共 16 个，全部标为 compatible），其中 0.2.2-rc.5、0.3.0-rc.1、0.3.0-rc.4 做过实测。
+- 兼容性只在 `package.json` 的 `engines.dsh` 里用语义化版本区间声明：`>=0.2.2-alpha.2 <1.0.0`（`peerDependencies` 也标了 `@deepseek-ai/dsh: ^0.2.0-rc.1 || ^0.3.0-rc.1`，但官方只按 `engines.dsh` 判定）。区间内的新版本（如 `0.3.0-rc.5`、以后的 0.4.x）自动落在支持范围里，不用逐个版本改元数据；原先逐版本枚举的 `dsh.compatibility.dshReleases` 已移除。
 - 只有中英文文案；其他语言回落到英文。
 
 ## 开发

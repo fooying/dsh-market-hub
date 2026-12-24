@@ -1,6 +1,6 @@
 {
   "name": "dsh-market-hub",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Aggregated plugin discovery for DeepSeek Harness: merges every configured plugin index into one deduplicated, cached list, and installs through a floating dock that never covers your workspace.",
   "type": "module",
   "license": "MIT",
@@ -37,26 +37,6 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
-    },
-    "compatibility": {
-      "dshReleases": {
-        "0.2.2-alpha.2": "compatible",
-        "0.2.2-alpha.3": "compatible",
-        "0.2.2-rc.1": "compatible",
-        "0.2.2-rc.2": "compatible",
-        "0.2.2-rc.3": "compatible",
-        "0.2.2-rc.4": "compatible",
-        "0.2.2-rc.5": "compatible",
-        "0.2.3-alpha.1": "compatible",
-        "0.2.3-alpha.2": "compatible",
-        "0.2.3-alpha.3": "compatible",
-        "0.2.3-alpha.4": "compatible",
-        "0.3.0-alpha.1": "compatible",
-        "0.3.0-rc.1": "compatible",
-        "0.3.0-rc.2": "compatible",
-        "0.3.0-rc.3": "compatible",
-        "0.3.0-rc.4": "compatible"
-      }
     }
   },
   "repository": {
@@ -69,7 +49,7 @@
   },
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": ">=0.2.2-alpha.2 <0.4.0"
+    "dsh": ">=0.2.2-alpha.2 <1.0.0"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh": "^0.2.0-rc.1 || ^0.3.0-rc.1"
